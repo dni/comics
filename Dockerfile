@@ -4,7 +4,7 @@
 # compromise away from a poisoned image baked into every deployer's build.
 # Update deliberately: `docker pull node:22-slim`, then swap in the new
 # Digest it reports (likewise for python:3.12-slim and uv:latest below).
-FROM node:22-slim@sha256:83f487e0a63425e5b4d146fb5e5be574bcbe1b7b843d3ebafdd95eaf7767a7e5 AS frontend-builder
+FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS frontend-builder
 
 # passed in by the Makefile's `build` target (git describe) or the release
 # workflow (the pushed tag) - lets the footer show exactly what's deployed,
@@ -22,9 +22,9 @@ RUN npm run build
 # Stage 2: install Python dependencies into a venv. Kept separate from the
 # runtime stage so that if a future dependency ever needs a C toolchain to
 # build, only this stage grows, not the shipped image.
-FROM python:3.12-slim@sha256:78387bc3881b8273120a12ebe6c1ab22b018ccc2c9adf565ae1ac9b536e184ea AS builder
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
 
-COPY --from=ghcr.io/astral-sh/uv:latest@sha256:b485bd65cc2cf1c9a93b3554012c9c3778cf7b1b5fd3d3096ce9e1226c97e1e6 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:latest@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 /uv /usr/local/bin/uv
 
 WORKDIR /app
 COPY requirements.txt ./
@@ -35,11 +35,15 @@ RUN uv venv .venv && uv pip install -p .venv --no-cache -r requirements.txt
 # build from the stages above, the app's own source, and ImageMagick (the
 # import pipeline shells out to `magick`/`convert` - see
 # comics_importer/imagemagick.py).
-FROM python:3.12-slim@sha256:78387bc3881b8273120a12ebe6c1ab22b018ccc2c9adf565ae1ac9b536e184ea AS runtime
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends imagemagick \
     && rm -rf /var/lib/apt/lists/*
+
+# restrict ImageMagick to the formats the importer accepts - uploads are
+# user-supplied images, see imagemagick-policy.xml
+COPY imagemagick-policy.xml /etc/ImageMagick-7/policy.xml
 
 WORKDIR /app
 

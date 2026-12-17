@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ImageMagick security policy for the comics image. Replaces the distro's
+  default policy (see Dockerfile). ImageMagick picks a decoder by sniffing
+  file content, not by extension, so the extension allowlist in
+  comics_importer/config.py alone doesn't stop an upload from reaching an
+  obscure coder (PS/PDF via ghostscript, SVG/MSVG, MVG, URL fetches, ...).
+  Only the formats in SUPPORTED_EXTENSIONS are allowed here; everything else
+  is refused before it is parsed.
+-->
+<policymap>
+  <!-- deny-by-default, then allow just what the import pipeline handles -->
+  <policy domain="delegate" rights="none" pattern="*" />
+  <policy domain="filter" rights="none" pattern="*" />
+  <policy domain="coder" rights="none" pattern="*" />
+  <policy domain="coder" rights="read|write" pattern="{JPEG,JPG,PNG,HEIC,HEIF,AVIF,TIFF,TIF,BMP,WEBP}" />
+  <policy domain="path" rights="none" pattern="@*" />
+  <policy domain="module" rights="none" pattern="{MSL,MVG,PS,PDF,SVG,URL,XPS,EPHEMERAL,TEXT,LABEL}" />
+
+  <!-- resource caps: a decompression bomb fails instead of eating the node -->
+  <policy domain="resource" name="width" value="16KP" />
+  <policy domain="resource" name="height" value="16KP" />
+  <policy domain="resource" name="area" value="256MP" />
+  <policy domain="resource" name="memory" value="512MiB" />
+  <policy domain="resource" name="map" value="1GiB" />
+  <policy domain="resource" name="disk" value="2GiB" />
+  <policy domain="resource" name="time" value="120" />
+</policymap>

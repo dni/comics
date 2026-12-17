@@ -6,3 +6,5 @@ httpx>=0.27.0
 python-multipart>=0.0.9
 itsdangerous>=2.1.0
 bcrypt>=4.0.0
+# transitive (httpx/anthropic) - floor drops the distrusted emSign roots (CVE-2026-144304)
+certifi>=2026.10.18
