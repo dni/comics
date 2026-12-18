@@ -1,5 +1,4 @@
-import { createResource, createSignal, For, Show } from 'solid-js'
-import { A } from '@solidjs/router'
+import { createMemo, createSignal, Errored, For, Loading, Show } from 'solid-js'
 import { listComics } from '../api'
 import type { Comic } from '../types'
 
@@ -18,18 +17,17 @@ export default function Library() {
   const [order, setOrder] = createSignal<'asc' | 'desc'>('desc')
   const [confidence, setConfidence] = createSignal('')
 
-  const [comics] = createResource(
-    () => ({ q: query(), sort: sort(), order: order(), confidence: confidence() }),
-    (params) => listComics(params),
+  const comics = createMemo(() =>
+    listComics({ q: query(), sort: sort(), order: order(), confidence: confidence() }),
   )
 
   return (
     <div>
       <div class="page-header">
         <h1>Comic Library</h1>
-        <A href="/import" class="import-link">
+        <a href="/import" class="import-link">
           + Import comics
-        </A>
+        </a>
       </div>
       <div class="toolbar">
         <input
@@ -53,21 +51,21 @@ export default function Library() {
         </select>
       </div>
 
-      <Show when={!comics.loading} fallback={<p>Loading...</p>}>
-        <Show when={!comics.error} fallback={<p class="error">Failed to load comics.</p>}>
-          <p class="count">{comics()?.length ?? 0} comic(s)</p>
+      <Errored fallback={<p class="error">Failed to load comics.</p>}>
+        <Loading fallback={<p>Loading...</p>}>
+          <p class="count">{comics().length} comic(s)</p>
           <div class="grid">
             <For each={comics()}>{(comic) => <ComicCard comic={comic} />}</For>
           </div>
-        </Show>
-      </Show>
+        </Loading>
+      </Errored>
     </div>
   )
 }
 
 function ComicCard(props: { comic: Comic }) {
   return (
-    <A href={`/comic/${props.comic.id}`} class="card">
+    <a href={`/comic/${props.comic.id}`} class="card">
       <Show when={props.comic.image_url}>
         <img src={props.comic.image_url ?? ''} loading="lazy" />
       </Show>
@@ -80,6 +78,6 @@ function ComicCard(props: { comic: Comic }) {
       <Show when={props.comic.numeric_grade != null}>
         <div class="card-grade-badge">{props.comic.numeric_grade!.toFixed(1)}</div>
       </Show>
-    </A>
+    </a>
   )
 }

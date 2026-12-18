@@ -1,4 +1,4 @@
-import { Route, Router } from '@solidjs/router'
+import { createRouter } from '@solidjs/router'
 import { AuthProvider } from './auth/authContext'
 import RequireAuth from './auth/RequireAuth'
 import AppShell from './components/AppShell'
@@ -50,17 +50,21 @@ function ProtectedFailedImports() {
   )
 }
 
+const Router = createRouter({
+  routes: [
+    { path: '/for-sale', component: ForSale },
+    { path: '/', component: ProtectedLibrary },
+    { path: '/comic/:id', component: ProtectedComicDetail },
+    { path: '/import', component: ProtectedImport },
+    { path: '/failed', component: ProtectedFailedImports },
+  ],
+})
+
 function App() {
   return (
     <AuthProvider>
       <UpdatePrompt />
-      <Router>
-        <Route path="/for-sale" component={ForSale} />
-        <Route path="/" component={ProtectedLibrary} />
-        <Route path="/comic/:id" component={ProtectedComicDetail} />
-        <Route path="/import" component={ProtectedImport} />
-        <Route path="/failed" component={ProtectedFailedImports} />
-      </Router>
+      <Router>{(props) => <>{props.children}</>}</Router>
       <Footer />
     </AuthProvider>
   )

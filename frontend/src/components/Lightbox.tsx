@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, onMount } from 'solid-js'
+import { createSignal, onSettled } from 'solid-js'
 
 interface LightboxProps {
   imageUrl: string
@@ -108,11 +108,9 @@ export default function Lightbox(props: LightboxProps) {
     if (e.key === 'Escape') props.onClose()
   }
 
-  onMount(() => {
+  onSettled(() => {
     document.addEventListener('keydown', handleKeyDown)
-  })
-  onCleanup(() => {
-    document.removeEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
   })
 
   return (
@@ -133,8 +131,7 @@ export default function Lightbox(props: LightboxProps) {
         ref={imgRef}
         src={props.imageUrl}
         alt={props.alt ?? ''}
-        class="lightbox-image"
-        classList={{ 'lightbox-image-zoomed': scale() > 1 }}
+        class={['lightbox-image', { 'lightbox-image-zoomed': scale() > 1 }]}
         style={{ transform: `translate(${panX()}px, ${panY()}px) scale(${scale()})` }}
         onLoad={handleImageLoad}
         onClick={handleImageClick}

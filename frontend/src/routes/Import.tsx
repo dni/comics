@@ -1,5 +1,4 @@
-import { createSignal, For } from 'solid-js'
-import { A } from '@solidjs/router'
+import { createSignal, flush, For } from 'solid-js'
 import { describeError, importComic, isNetworkError } from '../api'
 import ModelSelect from '../components/ModelSelect'
 import type { ImportResult } from '../types'
@@ -35,6 +34,8 @@ export default function Import() {
       status: 'pending',
     }))
     setQueue((q) => [...q, ...items])
+    // writes land on the next microtask - apply now so drainQueue() sees them
+    flush()
     void drainQueue()
   }
 
@@ -88,6 +89,7 @@ export default function Import() {
     setQueue((q) =>
       q.map((i) => (i.id === item.id ? { ...i, status: 'pending', error: undefined } : i)),
     )
+    flush()
     void drainQueue()
   }
 
@@ -99,7 +101,7 @@ export default function Import() {
 
   return (
     <div>
-      <A href="/">&larr; Back to library</A>
+      <a href="/">&larr; Back to library</a>
       <h1>Import Comics</h1>
 
       <label class="model-picker">
@@ -108,8 +110,7 @@ export default function Import() {
       </label>
 
       <div
-        class="dropzone"
-        classList={{ dragging: isDragging() }}
+        class={['dropzone', { dragging: isDragging() }]}
         onDragOver={(e) => {
           e.preventDefault()
           setIsDragging(true)
@@ -156,7 +157,7 @@ export default function Import() {
       <ul class="import-queue">
         <For each={[...queue()].reverse()}>
           {(item) => (
-            <li class="import-item" classList={{ [`status-${item.status}`]: true }}>
+            <li class={['import-item', `status-${item.status}`]}>
               <span class="import-filename">{item.file.name}</span>
               {item.status === 'pending' && <span class="import-status">Queued</span>}
               {item.status === 'uploading' && <span class="import-status">Processing...</span>}
@@ -174,7 +175,7 @@ export default function Import() {
                   {item.result.comic && (
                     <>
                       {' '}
-                      <A href={`/comic/${item.result.comic.id}`}>(view)</A>
+                      <a href={`/comic/${item.result.comic.id}`}>(view)</a>
                     </>
                   )}
                   {item.result.comic && item.result.comic.duplicate_of.length > 0 && (
@@ -184,9 +185,9 @@ export default function Import() {
                         {(dup, i) => (
                           <>
                             {i() > 0 && ', '}
-                            <A href={`/comic/${dup.id}`}>
+                            <a href={`/comic/${dup.id}`}>
                               {dup.series} #{dup.issue_number}
-                            </A>
+                            </a>
                             {(dup.condition_grade || dup.numeric_grade != null) && (
                               <span>
                                 {' '}

@@ -51,7 +51,7 @@ export default function Setup(props: { onSuccess: () => void }) {
             value={password()}
             onInput={(e) => setPassword(e.currentTarget.value)}
             required
-            minLength={8}
+            minlength={8}
           />
         </label>
         <label>
@@ -62,7 +62,7 @@ export default function Setup(props: { onSuccess: () => void }) {
             value={confirmPassword()}
             onInput={(e) => setConfirmPassword(e.currentTarget.value)}
             required
-            minLength={8}
+            minlength={8}
           />
         </label>
         <button type="submit" class="primary" disabled={saving()}>

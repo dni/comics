@@ -1,11 +1,10 @@
-import { createResource, createSignal, For, Show } from 'solid-js'
-import { A } from '@solidjs/router'
+import { createMemo, createSignal, Errored, For, Loading, refresh, Show } from 'solid-js'
 import { describeError, listFailed, retryFailed } from '../api'
 import ModelSelect from '../components/ModelSelect'
 import type { ImportResult } from '../types'
 
 export default function FailedImports() {
-  const [failed, { refetch }] = createResource(listFailed)
+  const failed = createMemo(() => listFailed())
   const [retrying, setRetrying] = createSignal<number | null>(null)
   const [results, setResults] = createSignal<Record<number, ImportResult>>({})
   const [model, setModel] = createSignal<string | null>(null)
@@ -16,7 +15,7 @@ export default function FailedImports() {
       const result = await retryFailed(id, model() ?? undefined)
       setResults((r) => ({ ...r, [id]: result }))
       if (result.status === 'processed') {
-        await refetch()
+        refresh(failed)
       }
     } catch (err) {
       setResults((r) => ({
@@ -35,14 +34,15 @@ export default function FailedImports() {
 
   return (
     <div>
-      <A href="/">&larr; Back to library</A>
+      <a href="/">&larr; Back to library</a>
       <h1>Failed Imports</h1>
       <label class="model-picker">
         AI model for retries
         <ModelSelect value={model()} onChange={setModel} />
       </label>
-      <Show when={!failed.loading} fallback={<p>Loading...</p>}>
-        <Show when={failed() && failed()!.length > 0} fallback={<p>No failed imports. 🎉</p>}>
+      <Errored fallback={<p class="error">Failed to load failed imports.</p>}>
+      <Loading fallback={<p>Loading...</p>}>
+        <Show when={failed().length > 0} fallback={<p>No failed imports. 🎉</p>}>
           <ul class="failed-list">
             <For each={failed()}>
               {(item) => {
@@ -66,9 +66,9 @@ export default function FailedImports() {
                         <Show when={result()!.status === 'processed'}>
                           <span class="saved">
                             Success —{' '}
-                            <A href={`/comic/${result()!.comic?.id}`}>
+                            <a href={`/comic/${result()!.comic?.id}`}>
                               {result()!.comic?.series} #{result()!.comic?.issue_number}
-                            </A>
+                            </a>
                           </span>
                         </Show>
                         <Show when={result()!.status === 'failed'}>
@@ -82,7 +82,8 @@ export default function FailedImports() {
             </For>
           </ul>
         </Show>
-      </Show>
+      </Loading>
+      </Errored>
     </div>
   )
 }

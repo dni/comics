@@ -1,4 +1,4 @@
-import { createEffect, createResource, For, Show } from 'solid-js'
+import { createMemo, For, Loading } from 'solid-js'
 import { listModels } from '../api'
 
 interface ModelSelectProps {
@@ -7,26 +7,22 @@ interface ModelSelectProps {
   disabled?: boolean
 }
 
+// While `value` is null the select shows the server's default model, and
+// callers send `model() ?? undefined` - the server then falls back to that
+// same default, so there's no need to copy it into the parent's state.
 export default function ModelSelect(props: ModelSelectProps) {
-  const [models] = createResource(listModels)
-
-  createEffect(() => {
-    const m = models()
-    if (m && !props.value) props.onChange(m.default)
-  })
+  const models = createMemo(() => listModels())
 
   return (
-    <Show when={models()}>
-      {(m) => (
-        <select
-          class="model-select"
-          value={props.value ?? m().default}
-          disabled={props.disabled}
-          onChange={(e) => props.onChange(e.currentTarget.value)}
-        >
-          <For each={m().models}>{(model) => <option value={model}>{model}</option>}</For>
-        </select>
-      )}
-    </Show>
+    <Loading fallback={null}>
+      <select
+        class="model-select"
+        value={props.value ?? models().default}
+        disabled={props.disabled}
+        onChange={(e) => props.onChange(e.currentTarget.value)}
+      >
+        <For each={models().models}>{(model) => <option value={model}>{model}</option>}</For>
+      </select>
+    </Loading>
   )
 }

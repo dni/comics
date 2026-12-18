@@ -1,5 +1,4 @@
 import { createSignal, type ParentComponent } from 'solid-js'
-import { A } from '@solidjs/router'
 import { useAuth } from '../auth/authContext'
 
 const AppShell: ParentComponent = (props) => {
@@ -13,23 +12,23 @@ const AppShell: ParentComponent = (props) => {
   return (
     <div>
       <div class="topbar">
-        <A href="/" class="topbar-brand">
+        <a href="/" class="topbar-brand">
           Library
-        </A>
+        </a>
         <div class="topbar-spacer" />
-        <nav class="topbar-links" classList={{ open: menuOpen() }}>
-          <A href="/failed" onClick={closeMenu}>
+        <nav class={["topbar-links", { open: menuOpen() }]}>
+          <a href="/failed" onClick={closeMenu}>
             Failed imports
-          </A>
-          <a href="/api/export/csv" onClick={closeMenu}>
+          </a>
+          <a href="/api/export/csv" target="_self" onClick={closeMenu}>
             Export CSV
           </a>
-          <a href="/api/export/backup" onClick={closeMenu}>
+          <a href="/api/export/backup" target="_self" onClick={closeMenu}>
             Download backup
           </a>
-          <A href="/for-sale" target="_blank" onClick={closeMenu}>
+          <a href="/for-sale" target="_blank" onClick={closeMenu}>
             Public for-sale page
-          </A>
+          </a>
           <button
             type="button"
             class="secondary"
@@ -45,7 +44,7 @@ const AppShell: ParentComponent = (props) => {
           type="button"
           class="topbar-burger"
           aria-label="Toggle menu"
-          aria-expanded={menuOpen()}
+          aria-expanded={menuOpen() ? 'true' : 'false'}
           onClick={() => setMenuOpen((o) => !o)}
         >
           <span />

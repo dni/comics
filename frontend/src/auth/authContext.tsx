@@ -1,4 +1,4 @@
-import { createContext, createSignal, onMount, useContext, type ParentComponent } from 'solid-js'
+import { createContext, createSignal, onSettled, useContext, type ParentComponent } from 'solid-js'
 import { getAuthStatus, getMe, logout as apiLogout } from '../api'
 
 export type AuthState = 'loading' | 'needs-setup' | 'needs-login' | 'authenticated'
@@ -44,9 +44,11 @@ export const AuthProvider: ParentComponent = (props) => {
     setState('needs-login')
   }
 
-  onMount(refresh)
+  onSettled(() => {
+    void refresh()
+  })
 
-  return <AuthContext.Provider value={{ state, username, refresh, logout }}>{props.children}</AuthContext.Provider>
+  return <AuthContext value={{ state, username, refresh, logout }}>{props.children}</AuthContext>
 }
 
 export function useAuth(): AuthContextValue {

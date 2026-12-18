@@ -1,5 +1,5 @@
-import { createResource, createSignal, For, Show, createEffect } from 'solid-js'
-import { A, useParams, useNavigate } from '@solidjs/router'
+import { createSignal, Errored, For, Loading, Show } from 'solid-js'
+import { useParams, useNavigate } from '@solidjs/router'
 import {
   getComic,
   updateComic,
@@ -78,8 +78,12 @@ export default function ComicDetail() {
   const navigate = useNavigate()
   const comicId = () => Number(params.id)
 
-  const [comic, { refetch }] = createResource(comicId, getComic)
-  const [form, setForm] = createSignal<ComicUpdate>({})
+  // writable derived values: `comic` re-fetches whenever the route id changes,
+  // and every mutation below writes the comic the server returns straight back
+  // into it (no extra round trip). `form` re-derives from each new comic and
+  // holds the user's unsaved edits in between.
+  const [comic, setComic] = createSignal<Comic>(() => getComic(comicId()))
+  const [form, setForm] = createSignal<ComicUpdate>(() => fieldsFrom(comic()))
   const [saving, setSaving] = createSignal(false)
   const [saveError, setSaveError] = createSignal<string | null>(null)
   const [savedAt, setSavedAt] = createSignal<number | null>(null)
@@ -103,11 +107,6 @@ export default function ComicDetail() {
   const [confirmingDelete, setConfirmingDelete] = createSignal(false)
   const [deleting, setDeleting] = createSignal(false)
   const [deleteError, setDeleteError] = createSignal<string | null>(null)
-
-  createEffect(() => {
-    const c = comic()
-    if (c) setForm(fieldsFrom(c))
-  })
 
   function fieldsFrom(c: Comic): ComicUpdate {
     return {
@@ -137,8 +136,7 @@ export default function ComicDetail() {
     setSaving(true)
     setSaveError(null)
     try {
-      await updateComic(comicId(), form())
-      await refetch()
+      setComic(await updateComic(comicId(), form()))
       setSavedAt(Date.now())
     } catch (err) {
       setSaveError(describeError(err))
@@ -151,8 +149,7 @@ export default function ComicDetail() {
     setCropSaving(true)
     setCropError(null)
     try {
-      await uploadComicImage(comicId(), blob)
-      await refetch()
+      setComic(await uploadComicImage(comicId(), blob))
       setCropping(false)
     } catch (err) {
       setCropError(describeError(err))
@@ -169,8 +166,7 @@ export default function ComicDetail() {
     setReclassifying(true)
     setReclassifyError(null)
     try {
-      await reclassifyComic(comicId(), reclassifyModel() ?? undefined)
-      await refetch()
+      setComic(await reclassifyComic(comicId(), reclassifyModel() ?? undefined))
     } catch (err) {
       setReclassifyError(describeError(err))
     } finally {
@@ -182,8 +178,7 @@ export default function ComicDetail() {
     setRegrading(true)
     setRegradeError(null)
     try {
-      await regradeComic(comicId(), reclassifyModel() ?? undefined)
-      await refetch()
+      setComic(await regradeComic(comicId(), reclassifyModel() ?? undefined))
     } catch (err) {
       setRegradeError(describeError(err))
     } finally {
@@ -195,8 +190,7 @@ export default function ComicDetail() {
     setRecropping(true)
     setRecropError(null)
     try {
-      await recropComic(comicId(), reclassifyModel() ?? undefined)
-      await refetch()
+      setComic(await recropComic(comicId(), reclassifyModel() ?? undefined))
       // jump straight into the crop editor with the fresh suggestion applied,
       // rather than leaving the user to notice it landed and open it manually
       setCropping(true)
@@ -222,8 +216,10 @@ export default function ComicDetail() {
 
   return (
     <div>
-      <A href="/">&larr; Back to library</A>
-      <Show when={comic()} fallback={<p>Loading...</p>}>
+      <a href="/">&larr; Back to library</a>
+      <Errored fallback={<p class="error">Failed to load this comic.</p>}>
+      <Loading fallback={<p>Loading...</p>}>
+      <Show when={comic()}>
         {(c) => (
           <>
             <Show when={c().duplicate_of.length > 0}>
@@ -234,10 +230,10 @@ export default function ComicDetail() {
                   <For each={c().duplicate_of}>
                     {(dup) => (
                       <li>
-                        <A href={`/comic/${dup.id}`}>
+                        <a href={`/comic/${dup.id}`}>
                           {dup.series} #{dup.issue_number}
                           {dup.year ? ` (${dup.year})` : ''}
-                        </A>
+                        </a>
                         {dup.publisher && <span> · {dup.publisher}</span>}
                         {gradeLabel(dup) && <span> · Grade: {gradeLabel(dup)}</span>}
                       </li>
@@ -258,7 +254,7 @@ export default function ComicDetail() {
                   <div class="series-issues-strip">
                     <For each={c().series_issues}>
                       {(issue) => (
-                        <A href={`/comic/${issue.id}`} class="series-issue-thumb">
+                        <a href={`/comic/${issue.id}`} class="series-issue-thumb">
                           <Show
                             when={issue.image_url}
                             fallback={<div class="series-issue-thumb-placeholder" />}
@@ -268,7 +264,7 @@ export default function ComicDetail() {
                           <span class="series-issue-number">
                             #{issue.issue_number ?? '?'}
                           </span>
-                        </A>
+                        </a>
                       )}
                     </For>
                   </div>
@@ -545,6 +541,8 @@ export default function ComicDetail() {
           </>
         )}
       </Show>
+      </Loading>
+      </Errored>
     </div>
   )
 }
