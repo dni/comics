@@ -6,6 +6,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # digest refreshes only - node/python version jumps (node:25, python:3.15)
+    # are deliberate upgrades, not weekly churn
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
       base-images:
         patterns: ["*"]
