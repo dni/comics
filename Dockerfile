@@ -2,9 +2,9 @@
 # Kept separate so the runtime stage never needs Node at all.
 # pinned by digest, not just tag - a mutable tag is one registry/upstream
 # compromise away from a poisoned image baked into every deployer's build.
-# Update deliberately: `docker pull node:22-slim`, then swap in the new
-# Digest it reports (likewise for python:3.12-slim and uv:latest below).
-FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS frontend-builder
+# Update deliberately: `docker pull node:26-slim`, then swap in the new
+# Digest it reports (likewise for python:3.15-slim and uv:latest below).
+FROM node:26-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS frontend-builder
 
 # passed in by the Makefile's `build` target (git describe) or the release
 # workflow (the pushed tag) - lets the footer show exactly what's deployed,
@@ -22,7 +22,7 @@ RUN npm run build
 # Stage 2: install Python dependencies into a venv. Kept separate from the
 # runtime stage so that if a future dependency ever needs a C toolchain to
 # build, only this stage grows, not the shipped image.
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS builder
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:latest@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 /uv /usr/local/bin/uv
 
@@ -35,7 +35,7 @@ RUN uv venv .venv && uv pip install -p .venv --no-cache -r requirements.txt
 # build from the stages above, the app's own source, and ImageMagick (the
 # import pipeline shells out to `magick`/`convert` - see
 # comics_importer/imagemagick.py).
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends imagemagick \
