@@ -4,7 +4,7 @@
 # compromise away from a poisoned image baked into every deployer's build.
 # Update deliberately: `docker pull node:26-slim`, then swap in the new
 # Digest it reports (likewise for python:3.15-slim and uv:latest below).
-FROM node:26-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS frontend-builder
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS frontend-builder
 
 # passed in by the Makefile's `build` target (git describe) or the release
 # workflow (the pushed tag) - lets the footer show exactly what's deployed,
@@ -22,7 +22,7 @@ RUN npm run build
 # Stage 2: install Python dependencies into a venv. Kept separate from the
 # runtime stage so that if a future dependency ever needs a C toolchain to
 # build, only this stage grows, not the shipped image.
-FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS builder
 
 COPY --from=ghcr.io/astral-sh/uv:latest@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 /uv /usr/local/bin/uv
 
@@ -35,7 +35,7 @@ RUN uv venv .venv && uv pip install -p .venv --no-cache -r requirements.txt
 # build from the stages above, the app's own source, and ImageMagick (the
 # import pipeline shells out to `magick`/`convert` - see
 # comics_importer/imagemagick.py).
-FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS runtime
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends imagemagick \
